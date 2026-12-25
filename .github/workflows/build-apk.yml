@@ -1,6 +1,9 @@
 name: Build OMARI WI-FI APK
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
