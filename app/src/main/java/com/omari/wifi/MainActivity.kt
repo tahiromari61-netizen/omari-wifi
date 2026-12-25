@@ -394,6 +394,7 @@ private fun DataDialog(title: String, labels: List<String>, types: List<Keyboard
     }, confirmButton={TextButton(onClick={onSave(values.toList())}){Text("ثبت")}}, dismissButton={TextButton(onClick=onDismiss){Text("لغو")}})
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CustomerTransactionDialog(title: String, customers: List<Customer>, sale: Boolean, onDismiss: () -> Unit, onSave: (String,Double,Long,Long,String) -> Unit) {
     var customerId by remember { mutableStateOf(customers.firstOrNull()?.id ?: "") }
