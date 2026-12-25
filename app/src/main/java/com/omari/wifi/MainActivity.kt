@@ -258,6 +258,7 @@ private fun HomeScreen(
                 "مشتریان" -> {
                     Text("دفتر حساب مشتریان", fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     Button(onClick = { dialog = "customer" }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.PersonAdd,null); Text("  ثبت مشتری جدید") }
+                    OutlinedButton(onClick = { dialog = "adjustment" }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.EditNote,null); Text("  ثبت بدهکاری یا طلبکاری دستی") }
                     if (customers.isEmpty()) EmptyHint("هنوز مشتری ثبت نشده است.")
                     customers.forEach { c ->
                         val bal = ledger.filter { it.customerId == c.id }.sumOf { it.amount }
@@ -347,6 +348,10 @@ private fun HomeScreen(
             }
             "payment" -> CustomerTransactionDialog("ثبت پرداخت مشتری", customers, false, onDismiss={dialog=""}) { id,_,amount,_,note ->
                 if(amount>0) onPayment(id,amount,note)
+                dialog=""
+            }
+            "adjustment" -> AdjustmentDialog(customers, onDismiss={dialog=""}) { id,amount,isDebt,note ->
+                if(amount>0) onAdjustment(id,amount,isDebt,note)
                 dialog=""
             }
             "expense" -> DataDialog("ثبت هزینه", listOf("عنوان هزینه (برق، تعمیرات و...)","مبلغ به افغانی","توضیحات (اختیاری)"), listOf(KeyboardType.Text,KeyboardType.Number,KeyboardType.Text), onDismiss={dialog=""}) { v ->
@@ -445,3 +450,38 @@ private fun EmptyHint(text:String) { Text(text,color=Color.Gray,modifier=Modifie
 
 private fun money(v:Long):String = moneyFmt.format(v) + " افغانی"
 private fun formatGb(v:Double):String = String.format(java.util.Locale.US,"%.2f GB",v)
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AdjustmentDialog(customers: List<Customer>, onDismiss: () -> Unit, onSave: (String,Long,Boolean,String) -> Unit) {
+    var customerId by remember { mutableStateOf(customers.firstOrNull()?.id ?: "") }
+    var expanded by remember { mutableStateOf(false) }
+    var amount by remember { mutableStateOf("") }
+    var isDebt by remember { mutableStateOf(true) }
+    var note by remember { mutableStateOf("") }
+    AlertDialog(onDismissRequest=onDismiss,title={Text("ثبت گردش دستی حساب")},text={
+        Column(Modifier.heightIn(max=420.dp).verticalScroll(rememberScrollState())) {
+            if(customers.isEmpty()) Text("ابتدا مشتری ثبت کنید.")
+            else {
+                ExposedDropdownMenuBox(expanded=expanded,onExpandedChange={expanded=it}) {
+                    OutlinedTextField(value=customers.firstOrNull{it.id==customerId}?.name ?: "انتخاب مشتری",onValueChange={},readOnly=true,label={Text("مشتری")},trailingIcon={ExposedDropdownMenuDefaults.TrailingIcon(expanded)},modifier=Modifier.menuAnchor().fillMaxWidth())
+                    ExposedDropdownMenu(expanded=expanded,onDismissRequest={expanded=false}) {
+                        customers.forEach { c -> DropdownMenuItem(text={Text(c.name+" • "+c.phone)},onClick={customerId=c.id;expanded=false}) }
+                    }
+                }
+            }
+            Text("نوع ثبت",fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=10.dp))
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                RadioButton(selected=isDebt,onClick={isDebt=true}); Text("مشتری بدهکار شود")
+                Spacer(Modifier.width(8.dp))
+                RadioButton(selected=!isDebt,onClick={isDebt=false}); Text("مشتری طلبکار شود")
+            }
+            OutlinedTextField(amount,{amount=it},label={Text("مبلغ به افغانی")},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.fillMaxWidth())
+            OutlinedTextField(note,{note=it},label={Text("توضیحات (اختیاری)")},modifier=Modifier.fillMaxWidth())
+        }
+    },confirmButton={TextButton(onClick={
+        val value=amount.toLongOrNull() ?: 0L
+        if(customerId.isNotBlank() && value>0) onSave(customerId,value,isDebt,note)
+    }){Text("ثبت")}},dismissButton={TextButton(onClick=onDismiss){Text("لغو")}})
+}
