@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -26,28 +27,29 @@ private val Teal = Color(0xFF087F8C)
 private val Pale = Color(0xFFF2F8F8)
 
 class MainActivity : ComponentActivity() {
+    private var locked = mutableStateOf(true)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("omari_wifi_secure", MODE_PRIVATE)
         setContent {
             var pin by remember { mutableStateOf(prefs.getString("pin", null)) }
-            var unlocked by remember { mutableStateOf(false) }
             MaterialTheme(colorScheme = lightColorScheme(primary = Teal, background = Pale)) {
                 Surface(Modifier.fillMaxSize(), color = Pale) {
-                    if (pin == null || !unlocked) {
+                    if (pin == null || locked.value) {
                         PinScreen(
                             firstSetup = pin == null,
                             onSubmit = { entered ->
                                 if (pin == null) {
                                     prefs.edit().putString("pin", entered).apply()
                                     pin = entered
-                                    unlocked = true
-                                } else if (entered == pin) unlocked = true
+                                    locked.value = false
+                                } else if (entered == pin) locked.value = false
                             }
                         )
                     } else {
                         HomeScreen(
-                            onLock = { unlocked = false },
+                            onLock = { locked.value = true },
                             onChangePin = { newPin ->
                                 prefs.edit().putString("pin", newPin).apply()
                                 pin = newPin
@@ -60,10 +62,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        locked.value = true
         super.onStop()
-        // The next foreground session must pass the PIN screen again.
-        // The in-memory unlocked state is cleared by process recreation; explicit
-        // background locking is completed in the next security milestone.
     }
 }
 
@@ -98,6 +98,7 @@ private fun PinScreen(firstSetup: Boolean, onSubmit: (String) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeScreen(onLock: () -> Unit, onChangePin: (String) -> Unit) {
     var page by remember { mutableStateOf("خانه") }
