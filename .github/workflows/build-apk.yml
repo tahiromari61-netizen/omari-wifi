@@ -2,8 +2,9 @@ name: Build OMARI WI-FI APK
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ "main" ]
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -28,3 +29,4 @@ jobs:
           name: omari-wifi-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 7
